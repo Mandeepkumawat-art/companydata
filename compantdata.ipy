@@ -1,0 +1,82 @@
+# ==========================
+# Online Retail Data Cleaning & Analysis
+# ==========================
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Load dataset
+file_path = r"C:\Users\Ram\Downloads\Online Retail Data Set.xlsx"   
+df = pd.read_excel(file_path)
+
+# ------------------------------
+# Step 1: Basic Info
+# ------------------------------
+print("Shape of dataset:", df.shape)
+print("\nDataset Info:")
+print(df.info())
+print("\nMissing values:\n", df.isnull().sum())
+
+# ------------------------------
+# Step 2: Handle Missing Values
+# ------------------------------
+# Remove rows with missing CustomerID
+df = df.dropna(subset=["CustomerID"])
+
+# Fill missing Description with "Unknown"
+df["Description"] = df["Description"].fillna("Unknown")
+
+print("\nAfter handling missing values:", df.isnull().sum())
+
+# ------------------------------
+# Step 3: Data Cleaning
+# ------------------------------
+# Remove duplicates
+df = df.drop_duplicates()
+
+# Remove negative or zero quantity & price
+df = df[(df["Quantity"] > 0) & (df["UnitPrice"] > 0)]
+
+# Create a new column for Total Sales
+df["TotalSales"] = df["Quantity"] * df["UnitPrice"]
+
+print("\nCleaned Data Shape:", df.shape)
+
+# ------------------------------
+# Step 4: Exploratory Analysis
+# ------------------------------
+
+# 1. Top 10 selling products
+top_products = df.groupby("Description")["Quantity"].sum().nlargest(10)
+print("\nTop 10 Products:\n", top_products)
+
+plt.figure(figsize=(10,5))
+sns.barplot(x=top_products.values, y=top_products.index, palette="viridis")
+plt.title("Top 10 Selling Products")
+plt.xlabel("Total Quantity Sold")
+plt.ylabel("Product")
+plt.show()
+
+# 2. Sales by Country (Top 10)
+country_sales = df.groupby("Country")["TotalSales"].sum().nlargest(10)
+print("\nTop 10 Countries by Sales:\n", country_sales)
+
+plt.figure(figsize=(10,5))
+sns.barplot(x=country_sales.values, y=country_sales.index, palette="mako")
+plt.title("Top 10 Countries by Sales")
+plt.xlabel("Total Sales")
+plt.ylabel("Country")
+plt.show()
+# 3. Monthly Sales Trend
+df["InvoiceDate"] = pd.to_datetime(df["InvoiceDate"])
+df["Month"] = df["InvoiceDate"].dt.to_period("M")
+monthly_sales = df.groupby("Month")["TotalSales"].sum()
+
+plt.figure(figsize=(12,6))
+monthly_sales.plot(kind="line", marker="o")
+plt.title("Monthly Sales Trend")
+plt.xlabel("Month")
+plt.ylabel("Total Sales")
+plt.grid()
+plt.show()
